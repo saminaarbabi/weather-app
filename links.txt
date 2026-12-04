@@ -1,5 +1,5 @@
-مخزن عمومی GitHub و وب‌سایت GitHub Pages در انتظار دسترسی به حساب GitHub هستند.
-پس از انتشار، نشانی واقعی مخزن و نشانی عمومی وب‌سایت را در این فایل وارد کنید.
+GitHub Repository:
+https://github.com/saminaarbabi/weather-app
 
-منبع انتشار در GitHub Pages
-شاخهٔ main و پوشهٔ /(root)
+GitHub Pages:
+https://saminaarbabi.github.io/weather-app/
