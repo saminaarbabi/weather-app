@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100c17">
+  <meta name="description" content="هوای فعلی و پیش‌بینی هفت‌روزهٔ شهرها">
+  <title>هوای شهر من</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><span class="weather-icon" data-icon="partly-cloudy"></span></span>
+        <h1>هوای شهر من</h1>
+      </div>
+      <div class="unit-group">
+        <span>یکای دما</span>
+        <button id="unit" class="unit" type="button" aria-label="نمایش دما به فارنهایت"><bdi>°C</bdi></button>
+      </div>
+    </header>
+
+    <section class="search-panel" aria-labelledby="search-title">
+      <div class="intro">
+        <h2 id="search-title">آب‌وهوای شهرها</h2>
+        <p>شرایط فعلی و پیش‌بینی هفت‌روزهٔ شهر دلخواهتان را ببینید.</p>
+      </div>
+      <div class="search-controls">
+        <form id="search">
+          <label for="query" class="visually-hidden">نام شهر</label>
+          <div class="search-row">
+            <div class="search-field">
+              <span class="interface-icon icon-search" aria-hidden="true"></span>
+              <input id="query" name="city" type="search" dir="auto" autocomplete="off"
+                     placeholder="نام شهر، مثلاً تبریز" aria-describedby="message">
+            </div>
+            <button id="submit" class="primary" type="submit">جست‌وجو</button>
+          </div>
+        </form>
+        <div id="recent" class="city-shortcuts" hidden>
+          <span>شهرهای اخیر</span>
+          <div id="recent-list" class="chips"></div>
+        </div>
+        <div id="featured" class="city-shortcuts" hidden>
+          <span>شهرهای پیشنهادی</span>
+          <div id="featured-list" class="chips"></div>
+        </div>
+        <p id="message" role="status" aria-live="polite"></p>
+        <ul id="results" class="results" aria-label="نتایج جست‌وجو" hidden></ul>
+      </div>
+    </section>
+
+    <div id="weather-loading" class="weather-placeholder" role="status" hidden>
+      <span class="loading-ring" aria-hidden="true"></span>
+      <p>در حال دریافت وضعیت آب‌وهوا…</p>
+    </div>
+
+    <div id="empty-weather" class="weather-placeholder weather-placeholder-empty" hidden>
+      <span class="weather-icon" data-icon="partly-cloudy" aria-hidden="true"></span>
+      <p>برای دیدن وضعیت آب‌وهوا یک شهر را جست‌وجو کنید.</p>
+      <button id="retry-forecast" class="primary" type="button" hidden>تلاش دوباره</button>
+    </div>
+
+    <div id="weather" hidden>
+      <p id="dashboard-status" class="dashboard-status" role="status" hidden></p>
+      <p id="cache-note" class="dashboard-status" role="status"></p>
+      <div class="overview">
+        <article id="current" class="current" aria-labelledby="city">
+          <div id="hero-art" class="hero-art" aria-hidden="true"></div>
+          <div class="current-content">
+            <div class="current-header">
+              <p class="eyebrow"><span aria-hidden="true"></span>هوای فعلی</p>
+              <time id="observation-time" hidden></time>
+            </div>
+            <div class="current-main">
+              <div class="current-reading">
+                <h2 id="city" tabindex="-1"></h2>
+                <p id="location"></p>
+                <p id="temperature" class="temperature"></p>
+                <p id="condition"></p>
+              </div>
+              <div class="sky" aria-hidden="true">
+                <span class="sky-orbit"><span id="current-icon" class="weather-icon"></span></span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <section class="details" aria-labelledby="details-title">
+          <h2 id="details-title">جزئیات آب‌وهوا</h2>
+          <dl class="metrics">
+            <div>
+              <dt><span class="metric-icon"><span class="interface-icon icon-thermometer" aria-hidden="true"></span></span>دمای احساسی</dt>
+              <dd id="apparent"></dd>
+            </div>
+            <div>
+              <dt><span class="metric-icon"><span class="interface-icon icon-drop" aria-hidden="true"></span></span>رطوبت</dt>
+              <dd id="humidity"></dd>
+            </div>
+            <div>
+              <dt><span class="metric-icon"><span class="interface-icon icon-wind" aria-hidden="true"></span></span>سرعت باد</dt>
+              <dd id="wind"></dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <section class="forecast" aria-labelledby="forecast-title">
+        <div class="forecast-heading">
+          <h2 id="forecast-title">پیش‌بینی هفت‌روزه</h2>
+        </div>
+        <ol id="days" class="days"></ol>
+      </section>
+    </div>
+
+    <footer>
+      <div class="footer-brand"><span class="footer-mark" aria-hidden="true"></span>هوای شهر من</div>
+      <p>منبع داده‌های هواشناسی <a href="https://open-meteo.com/"><bdi>Open-Meteo</bdi></a></p>
+    </footer>
+  </main>
+
+  <template id="day-template">
+    <li class="day">
+      <div class="day-heading">
+        <h3 class="weekday"></h3>
+        <time class="day-date"></time>
+      </div>
+      <div class="day-summary">
+        <span class="day-icon weather-icon" aria-hidden="true"></span>
+        <p class="day-condition"></p>
+      </div>
+      <dl class="day-data">
+        <div><dt>بیشینه</dt><dd class="maximum"></dd></div>
+        <div><dt>کمینه</dt><dd class="minimum"></dd></div>
+        <div class="rain-row">
+          <dt><span class="interface-icon icon-drop" aria-hidden="true"></span>احتمال بارش</dt>
+          <dd class="rain"></dd>
+        </div>
+      </dl>
+    </li>
+  </template>
+</body>
+</html>

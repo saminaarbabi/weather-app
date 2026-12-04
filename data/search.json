@@ -1,0 +1,23 @@
+{
+  "results": [
+    {
+      "id": 113646,
+      "name": "تبریز",
+      "latitude": 38.08,
+      "longitude": 46.2919,
+      "country": "ایران",
+      "admin1": "آذربایجان شرقی",
+      "timezone": "Asia/Tehran"
+    },
+    {
+      "id": 26300,
+      "name": "تبریزک",
+      "latitude": 36.44325,
+      "longitude": 47.88657,
+      "country": "ایران",
+      "admin1": "زنجان",
+      "timezone": "Asia/Tehran"
+    }
+  ],
+  "generationtime_ms": 0.16
+}
