@@ -12,16 +12,6 @@ const dailyFields = [
 ];
 const prefix = "havaye-shahre-man:";
 const cacheLifetime = 30 * 60 * 1000;
-const initialCity = {
-  name: "تبریز", latitude: 38.08, longitude: 46.2919,
-  admin1: "آذربایجان شرقی", country: "ایران"
-};
-const featuredCities = [
-  { name: "تهران", latitude: 35.69439, longitude: 51.42151, admin1: "استان تهران", country: "ایران" },
-  initialCity,
-  { name: "مشهد", latitude: 36.297, longitude: 59.6062, admin1: "خراسان رضوی", country: "ایران" },
-  { name: "شیراز", latitude: 29.61031, longitude: 52.53113, admin1: "فارس", country: "ایران" }
-];
 const weatherGroups = [
   [[0], "صاف", "clear", "moon"],
   [[1, 2], "کمی ابری", "partly-cloudy", "partly-cloudy-night"],
@@ -36,18 +26,13 @@ const weatherGroups = [
 ];
 const integer = new Intl.NumberFormat("fa-IR");
 const weekdayFormat = new Intl.DateTimeFormat("fa-IR", { weekday: "long", timeZone: "UTC" });
-const dayFormat = new Intl.DateTimeFormat("fa-IR", { month: "long", day: "numeric", timeZone: "UTC" });
-const fullDateFormat = new Intl.DateTimeFormat("fa-IR", { dateStyle: "long", timeZone: "UTC" });
 const ui = {};
 for (const element of document.querySelectorAll("[id]")) {
   ui[element.id] = element;
 }
 
 let busy = false;
-let initializing = true;
 let displayedWeather = null;
-let retryCity = null;
-const initialRequest = new AbortController();
 let unit = readStorage("unit") === "F" ? "F" : "C";
 const savedCities = readStorage("recent");
 let recentCities = Array.isArray(savedCities) ? savedCities.filter(isCity).slice(0, 5) : [];
@@ -83,22 +68,29 @@ function cityKey(city) {
 }
 
 // استان و کشور را برای تشخیص شهرهای هم‌نام کنار هم نشان می‌دهد.
-function locationLabel(city) {
-  return [city.admin1, city.country]
-    .filter(part => typeof part === "string" && part.trim() !== "")
-    .join("، ");
+function locationLabel(city, detailed = false) {
+  const region = typeof city.admin1 === "string" ? city.admin1.trim() : "";
+  const country = typeof city.country === "string" ? city.country.trim() : "";
+  if (detailed) return [region || "استان نامشخص", country || "کشور نامشخص"].join("، ");
+  return [region, country].filter(Boolean).join("، ");
 }
 
 // توضیح و نماد هر کد از یک جدول مشترک خوانده می‌شود.
 function conditionFor(code, night = false) {
-  const [, label, dayIcon, nightIcon] = weatherGroups.find(([codes]) => codes.includes(code)) ??
-    [[], "نامشخص", "unknown"];
+  const [, label, dayIcon, nightIcon] = weatherGroups.find(
+    // گروهی را پیدا می‌کند که کد دریافتی در آن باشد.
+    ([codes]) => codes.includes(code)
+  ) ?? [[], "نامشخص", "unknown"];
   return { label, icon: night && nightIcon ? nightIcon : dayIcon };
 }
 
 // ارقام را فارسی می‌کند و دقت مقدار دریافتی را حفظ می‌کند.
 function localizedNumber(value) {
-  return String(value).replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[digit])
+  return String(value).replace(
+    /[0-9]/g,
+    // هر رقم را با معادل فارسی آن جایگزین می‌کند.
+    digit => "۰۱۲۳۴۵۶۷۸۹"[digit]
+  )
     .replace(".", "٫").replace("-", "−");
 }
 
@@ -143,12 +135,10 @@ function setMessage(text = "", type = "") {
 
 // هنگام پر شدن داشبورد فقط کارت‌های هوا دیده می‌شوند.
 function renderDashboardVisibility() {
-  const waiting = busy || initializing;
   ui.weather.hidden = !displayedWeather;
   ui.weather.setAttribute("aria-busy", String(busy));
-  ui["weather-loading"].hidden = Boolean(displayedWeather) || !waiting;
-  ui["empty-weather"].hidden = Boolean(displayedWeather) || waiting;
-  ui["retry-forecast"].hidden = !retryCity;
+  ui["weather-loading"].hidden = Boolean(displayedWeather) || !busy;
+  ui["empty-weather"].hidden = Boolean(displayedWeather) || busy;
 }
 
 // در طول هر درخواست، جست‌وجو و انتخاب شهر موقتاً غیرفعال می‌شوند.
@@ -156,30 +146,19 @@ function setBusy(active, label = "جست‌وجو") {
   busy = active;
   ui.submit.disabled = active;
   ui.submit.textContent = label;
-  for (const button of document.querySelectorAll("#results button, #recent-list button, #featured-list button")) {
+  for (const button of document.querySelectorAll("#results button, #recent-list button")) {
     button.disabled = active;
   }
   renderDashboardVisibility();
 }
 
 // پارامترها را کدگذاری می‌کند و خطای شبکه یا HTTP را به فراخواننده می‌سپارد.
-async function requestJson(endpoint, params, cancellation) {
-  const url = new URL(endpoint, document.baseURI);
-  if (params) url.search = new URLSearchParams(params).toString();
-  const request = new AbortController();
-  const abort = () => request.abort();
-  const timeout = setTimeout(abort, 12000);
-  if (cancellation?.aborted) abort();
-  cancellation?.addEventListener("abort", abort, { once: true });
-
-  try {
-    const response = await fetch(url, { signal: request.signal });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    return await response.json();
-  } finally {
-    clearTimeout(timeout);
-    cancellation?.removeEventListener("abort", abort);
-  }
+async function requestJson(endpoint, params) {
+  const url = new URL(endpoint);
+  url.search = new URLSearchParams(params).toString();
+  const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return await response.json();
 }
 
 // نبودن results همان جست‌وجوی بدون نتیجه است.
@@ -191,15 +170,22 @@ async function searchCities(query) {
 // بررسی می‌کند که دادهٔ تازه یا ذخیره‌شده همهٔ بخش‌های قابل نمایش را دارد.
 function isForecast(data) {
   const days = data?.daily?.time;
-  return currentFields.every(field => Object.hasOwn(data?.current ?? {}, field)) &&
-    Array.isArray(days) && days.length === 7 &&
-    days.every(date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-      Number.isFinite(Date.parse(date))) &&
-    dailyFields.every(field => Array.isArray(data.daily[field]) && data.daily[field].length === days.length);
+  if (!Array.isArray(days) || days.length !== 7) return false;
+  return currentFields.every(
+    // فیلدهای هوای فعلی باید در پاسخ وجود داشته باشند.
+    field => Object.hasOwn(data?.current ?? {}, field)
+  ) && days.every(
+    // تاریخ هر کارت باید قابل تبدیل به یک روز تقویمی باشد.
+    date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      Number.isFinite(Date.parse(date))
+  ) && dailyFields.every(
+    // هر شاخص روزانه باید یک مقدار برای هر روز داشته باشد.
+    field => Array.isArray(data.daily[field]) && data.daily[field].length === days.length
+  );
 }
 
 // برای مختصات شهر، هوای فعلی و هفت روز را با زمان محلی شهر می‌گیرد.
-async function fetchForecast(city, signal) {
+async function fetchForecast(city) {
   const data = await requestJson(forecastEndpoint, {
     latitude: city.latitude,
     longitude: city.longitude,
@@ -207,7 +193,7 @@ async function fetchForecast(city, signal) {
     daily: dailyFields.join(","),
     timezone: "auto",
     forecast_days: 7
-  }, signal);
+  });
   if (!isForecast(data)) throw new Error("Incomplete forecast");
   return data;
 }
@@ -217,13 +203,13 @@ function cityButton(city, detailed) {
   const button = document.createElement("button");
   button.type = "button";
   button.disabled = busy;
-  const details = locationLabel(city);
+  const details = locationLabel(city, detailed);
   if (detailed) {
     const name = document.createElement("strong");
     const location = document.createElement("small");
     name.dir = "auto";
     name.textContent = city.name;
-    location.textContent = details || "استان و کشور نامشخص";
+    location.textContent = details;
     button.append(name, location);
   } else {
     button.textContent = city.name;
@@ -253,50 +239,27 @@ function renderRecent() {
     ui["recent-list"].append(cityButton(city, false));
   }
   ui.recent.hidden = recentCities.length === 0;
-  ui.featured.hidden = recentCities.length > 0;
-}
-
-// پیشنهادهای ثابت به جست‌وجوی مجدد مختصات نیاز ندارند.
-function renderFeatured() {
-  for (const city of featuredCities) {
-    ui["featured-list"].append(cityButton(city, false));
-  }
 }
 
 // تکرار یک شهر فقط جای آن را به ابتدای تاریخچه منتقل می‌کند.
 function rememberCity(city) {
-  recentCities = [city, ...recentCities.filter(previous => cityKey(previous) !== cityKey(city))].slice(0, 5);
+  const otherCities = recentCities.filter(
+    // ورودی قبلی با همین مختصات را از فهرست حذف می‌کند.
+    previous => cityKey(previous) !== cityKey(city)
+  );
+  recentCities = [city, ...otherCities].slice(0, 5);
   writeStorage("recent", recentCities);
   renderRecent();
 }
 
-// تاریخ API روز محلی شهر است و برای قالب‌بندی به نیمه‌شب UTC نگاشت می‌شود.
-function forecastDate(date) {
-  return new Date(date + "T00:00:00Z");
-}
-
-// تاریخ جاری شهر را برای برچسب امروز به شکل تاریخ API برمی‌گرداند.
-function todayIn(timezone) {
-  try {
-    return new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: timezone }).format();
-  } catch {
-    return "";
-  }
-}
-
 // کارت‌های روزانه را از خانه‌های هم‌شمارهٔ آرایه‌های API می‌سازد.
-function renderDays({ daily, timezone }, state) {
+function renderDays(daily) {
   const cards = document.createDocumentFragment();
-  const today = state === "sample" ? "" : todayIn(timezone);
   for (const [index, date] of daily.time.entries()) {
     const card = ui["day-template"].content.cloneNode(true);
-    const formattedDate = forecastDate(date);
-    const dateLabel = card.querySelector(".day-date");
     const { label, icon } = conditionFor(daily.weather_code[index]);
-    card.querySelector(".weekday").textContent = index === 0 && date === today
-      ? "امروز" : weekdayFormat.format(formattedDate);
-    dateLabel.dateTime = date;
-    dateLabel.textContent = dayFormat.format(formattedDate);
+    card.querySelector(".weekday").textContent = index === 0
+      ? "امروز" : weekdayFormat.format(new Date(date + "T00:00:00Z"));
     card.querySelector(".day-icon").dataset.icon = icon;
     card.querySelector(".day-condition").textContent = label;
     setValue(card.querySelector(".maximum"), temperature(daily.temperature_2m_max[index]));
@@ -307,37 +270,20 @@ function renderDays({ daily, timezone }, state) {
   ui.days.replaceChildren(cards);
 }
 
-// ساعت مشاهده را همراه با تاریخ کامل در عنوان عنصر نمایش می‌دهد.
-function renderObservationTime(observation, state) {
-  const element = ui["observation-time"];
-  const parts = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2})?$/.exec(observation ?? "");
-  const date = parts && forecastDate(parts[1]);
-  element.hidden = !date || Number.isNaN(date.getTime());
-  if (element.hidden) return;
-  element.dateTime = observation;
-  element.title = fullDateFormat.format(date);
-  element.textContent = (state === "sample" ? "ساعت " : "به‌روزرسانی ") + localizedNumber(parts[2]);
-}
-
-// منبع و زمان دادهٔ نمونه یا دادهٔ ذخیره‌شده را در کنار داشبورد نشان می‌دهد.
-function renderDataStatus({ data, state, ageLabel }) {
-  const badge = ui["dashboard-status"];
+// سن دادهٔ ذخیره‌شده و در صورت شکست شبکه برچسب قدیمی را نشان می‌دهد.
+function renderDataStatus({ state, ageLabel }) {
   const cacheNote = ui["cache-note"];
-  badge.dataset.state = state;
+  cacheNote.dataset.state = state;
   cacheNote.classList.toggle("stale", state === "stale");
-  badge.hidden = state !== "sample" && state !== "stale";
-  badge.textContent = state === "sample"
-    ? "دادهٔ نمونه · " + fullDateFormat.format(forecastDate(data.daily.time[0]))
-    : state === "stale" ? "دادهٔ قدیمی" : "";
   cacheNote.textContent = state === "stale"
-    ? "دریافت دادهٔ تازه ممکن نشد. این پیش‌بینی " + ageLabel + " دریافت شده است."
+    ? "دادهٔ قدیمی، دریافت‌شده " + ageLabel + "، چون دریافت دادهٔ تازه ممکن نشد."
     : state === "cached" ? "از حافظهٔ موقت، دریافت‌شده " + ageLabel : "";
 }
 
 // همان دادهٔ دریافتی را با یکای انتخاب‌شده دوباره نمایش می‌دهد.
 function renderWeather() {
   if (!displayedWeather) return;
-  const { city, data, state } = displayedWeather;
+  const { city, data } = displayedWeather;
   const current = data.current;
   const night = current.is_day === 0;
   const { label, icon } = conditionFor(current.weather_code, night);
@@ -351,9 +297,8 @@ function renderWeather() {
   setValue(ui.apparent, temperature(current.apparent_temperature));
   setValue(ui.humidity, measurement(current.relative_humidity_2m, "٪"));
   setValue(ui.wind, measurement(current.wind_speed_10m, " km/h"));
-  renderObservationTime(current.time, state);
   renderDataStatus(displayedWeather);
-  renderDays(data, state);
+  renderDays(data.daily);
   renderDashboardVisibility();
 }
 
@@ -366,7 +311,7 @@ function readCachedForecast(key) {
 }
 
 // حافظهٔ معتبر تا نیم ساعت بدون شبکه خوانده می‌شود و هنگام خطا نقش پشتیبان دارد.
-async function loadCityForecast(city, signal) {
+async function loadCityForecast(city) {
   const key = "weather:" + cityKey(city);
   const cached = readCachedForecast(key);
   const ageLabel = cached ? integer.format(Math.floor(cached.age / 60000)) + " دقیقه پیش" : "";
@@ -374,11 +319,11 @@ async function loadCityForecast(city, signal) {
     return { data: cached.data, state: "cached", ageLabel };
   }
   try {
-    const data = await fetchForecast(city, signal);
-    if (!signal?.aborted) writeStorage(key, { receivedAt: Date.now(), data });
+    const data = await fetchForecast(city);
+    writeStorage(key, { receivedAt: Date.now(), data });
     return { data, state: "live" };
   } catch (error) {
-    if (!cached || signal?.aborted) throw error;
+    if (!cached) throw error;
     return { data: cached.data, state: "stale", ageLabel };
   }
 }
@@ -387,39 +332,6 @@ async function loadCityForecast(city, signal) {
 function displayForecast(city, forecast) {
   displayedWeather = { city, ...forecast };
   renderWeather();
-}
-
-// اگر دادهٔ آغازین در دسترس نبود، فایل نمونه با برچسب جداگانه نمایش داده می‌شود.
-async function showInitialSample() {
-  try {
-    const data = await requestJson("data/forecast.json", null, initialRequest.signal);
-    if (!initialRequest.signal.aborted && !displayedWeather && isForecast(data)) {
-      displayForecast(initialCity, { data, state: "sample" });
-    }
-  } catch {
-    // اگر فایل نمونه هم در دسترس نبود، داشبورد امکان تلاش دوباره را می‌دهد.
-  }
-}
-
-// داشبورد آغازین تبریز را بدون ثبت آن در تاریخچه آماده می‌کند.
-async function initializeWeather() {
-  try {
-    const forecast = await loadCityForecast(initialCity, initialRequest.signal);
-    if (!initialRequest.signal.aborted) displayForecast(initialCity, forecast);
-  } catch {
-    if (!initialRequest.signal.aborted) await showInitialSample();
-    if (!initialRequest.signal.aborted && !displayedWeather) retryCity = initialCity;
-  } finally {
-    initializing = false;
-    renderDashboardVisibility();
-  }
-}
-
-// انتخاب یا جست‌وجوی کاربر از به‌روزرسانی آغازین اولویت بالاتری دارد.
-function startUserRequest() {
-  initialRequest.abort();
-  initializing = false;
-  retryCity = null;
 }
 
 // هنگام درخواست جدید دادهٔ قابل مشاهده باقی می‌ماند تا دریافت موفق تمام شود.
@@ -434,7 +346,6 @@ async function showCityWeather(city) {
     setMessage();
     return true;
   } catch {
-    retryCity = city;
     setMessage("دریافت وضعیت هوا ممکن نشد. دوباره تلاش کنید.", "error");
     return false;
   }
@@ -444,7 +355,6 @@ async function showCityWeather(city) {
 async function selectCity(city, button) {
   if (busy) return;
   const wasFocused = document.activeElement === button;
-  startUserRequest();
   const success = await showCityWeather(city);
   setBusy(false);
   if (wasFocused && [button, document.body].includes(document.activeElement)) {
@@ -471,7 +381,6 @@ async function handleSearch(event) {
     return;
   }
 
-  startUserRequest();
   showResults([]);
   setBusy(true, "در حال جست‌وجو…");
   setMessage("در حال جست‌وجوی شهر…");
@@ -510,17 +419,13 @@ function toggleUnit() {
 }
 
 ui.search.addEventListener("submit", handleSearch);
+// با اصلاح ورودی، پیام مربوط به خالی بودن نام شهر پاک می‌شود.
 ui.query.addEventListener("input", () => {
   if (!ui.query.hasAttribute("aria-invalid")) return;
   ui.query.removeAttribute("aria-invalid");
   setMessage();
 });
 ui.unit.addEventListener("click", toggleUnit);
-ui["retry-forecast"].addEventListener("click", () => {
-  if (retryCity) void selectCity(retryCity, ui["retry-forecast"]);
-});
 renderUnit();
-renderFeatured();
 renderRecent();
 renderDashboardVisibility();
-void initializeWeather();

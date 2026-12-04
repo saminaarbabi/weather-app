@@ -35,6 +35,7 @@
   line-height: 1.65;
 }
 
+/* بازنشانی فاصله‌ها و نمایش متمرکز برای ناوبری با صفحه‌کلید */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -52,6 +53,7 @@ button { cursor: pointer; }
 button:disabled { cursor: wait; opacity: .68; }
 :focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
 
+/* برچسب‌های لازم برای صفحه‌خوان بدون تغییر چیدمان بصری */
 .visually-hidden {
   position: absolute;
   inline-size: 1px;
@@ -134,6 +136,7 @@ button:disabled { cursor: wait; opacity: .68; }
 .search-controls { min-width: 0; }
 .search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 
+/* کادر ورودی راست‌به‌چپ با پشتیبانی از نام شهر به خط لاتین */
 .search-field {
   position: relative;
   min-width: 0;
@@ -173,6 +176,7 @@ input[dir="auto"]:placeholder-shown { direction: rtl; }
 input:focus-visible { outline: 0; }
 input::placeholder { color: #b7a5c4; }
 
+/* نشانهٔ تمرکز و بازخورد دکمهٔ ارسال و میانبرها */
 .primary {
   min-height: 51px;
   min-width: 113px;
@@ -190,6 +194,7 @@ button:not(:disabled) { transition: background-color .18s ease, border-color .18
 button:not(:disabled):hover { filter: brightness(1.13); }
 .unit:hover, .chips button:hover, .results button:hover { border-color: #80f5e9a6; }
 
+/* تاریخچهٔ دکمه‌ای شهرهای مشاهده‌شده */
 .city-shortcuts {
   display: flex;
   flex-wrap: wrap;
@@ -221,6 +226,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
 
 #message.error { color: #ffb6cd; }
 
+/* نمایش فهرست نتیجه‌ها همراه با استان و کشور */
 .results {
   display: grid;
   gap: 5px;
@@ -256,7 +262,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
 .results strong, .results small { display: block; overflow-wrap: anywhere; }
 .results small { color: var(--muted); }
 
-/* وضعیت بارگیری، دادهٔ نمونه و حافظهٔ موقت */
+/* راهنمای شروع جست‌وجو، نشان انتظار و پیام حافظهٔ موقت */
 .weather-placeholder {
   display: grid;
   justify-items: center;
@@ -272,7 +278,14 @@ button:not(:disabled):hover { filter: brightness(1.13); }
 }
 
 .weather-placeholder .weather-icon { font-size: 52px; }
-.weather-placeholder .primary { margin-top: 8px; }
+
+.weather-placeholder-empty {
+  background:
+    linear-gradient(90deg, #1b14277a, #1b1427e8 70%),
+    url("assets/mountain-sky.webp") center 55% / cover no-repeat,
+    var(--panel);
+  color: var(--text);
+}
 
 .loading-ring {
   width: 29px;
@@ -296,24 +309,16 @@ button:not(:disabled):hover { filter: brightness(1.13); }
   font-size: .78rem;
 }
 
-.dashboard-status.stale, .dashboard-status[data-state="stale"] { color: #ffd49a; }
-.dashboard-status[data-state="sample"] { color: var(--lavender); }
+.dashboard-status.stale { color: #ffd49a; }
 
 /* کارت هوای فعلی، تصویر کوهستان و حالت شب */
-.overview {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 16px;
-}
-
 .current {
   --art-shadow: #1b1229;
   --art-tint: #4928643d;
   --orbit-line: #f0c7f87d;
-  position: relative;
-  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   overflow: hidden;
-  min-height: 302px;
   border: 1px solid #795592;
   border-radius: var(--radius);
   background: #241834;
@@ -328,6 +333,14 @@ button:not(:disabled):hover { filter: brightness(1.13); }
   background: #211b36;
 }
 
+/* بخشی از کارت فعلی که تصویر و اندازه‌گیری اصلی را در بر می‌گیرد */
+.current-hero {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 302px;
+}
+
 .hero-art {
   position: absolute;
   z-index: -1;
@@ -340,14 +353,6 @@ button:not(:disabled):hover { filter: brightness(1.13); }
 }
 
 .current-content { padding: 22px 26px 26px; }
-
-.current-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
 
 .eyebrow {
   display: inline-flex;
@@ -370,15 +375,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
   box-shadow: 0 0 8px #80f5e98c;
 }
 
-#observation-time {
-  display: block;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: #1b1427c9;
-  color: var(--text);
-  font-size: .74rem;
-}
-
+/* نام شهر، دمای اصلی و نماد آب‌وهوا در کنار هم */
 .current-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, .86fr);
@@ -419,6 +416,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
 
 #condition { margin-top: 5px; color: var(--text); font-size: .96rem; font-weight: 600; }
 
+/* هاله و حلقهٔ دور نماد آب‌وهوا */
 .sky {
   display: grid;
   place-items: center;
@@ -455,12 +453,11 @@ button:not(:disabled):hover { filter: brightness(1.13); }
   filter: drop-shadow(0 3px 14px #2012296b);
 }
 
-/* شاخص‌های فعلی */
+/* سه شاخص در بخش جداشدهٔ همان کارت هوای فعلی */
 .details {
   min-width: 0;
   padding: 20px 19px 13px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-inline-start: 1px solid var(--line);
   background: linear-gradient(148deg, #251a33, #191322 77%);
 }
 
@@ -533,10 +530,9 @@ button:not(:disabled):hover { filter: brightness(1.13); }
   box-shadow: inset 0 1px 0 #80f5e927;
 }
 
-.day-heading { display: grid; gap: 1px; }
 .weekday { font-size: .88rem; font-weight: 800; overflow-wrap: anywhere; }
 .day:first-child .weekday { color: var(--aqua); }
-.day-date, .day-condition { color: var(--muted); font-size: .73rem; }
+.day-condition { color: var(--muted); font-size: .73rem; }
 
 .day-summary {
   display: grid;
@@ -550,6 +546,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
 .day-icon { font-size: 35px; }
 .day-condition { overflow-wrap: anywhere; }
 
+/* مقایسهٔ بیشینه، کمینه و احتمال بارش در هر کارت روزانه */
 .day-data { margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--line); }
 .day-data > div { display: flex; justify-content: space-between; gap: 4px; font-size: .74rem; }
 .day-data dt { min-width: 0; color: var(--muted); }
@@ -576,6 +573,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
 .interface-icon::before, .interface-icon::after,
 .weather-icon::before, .weather-icon::after { content: ""; position: absolute; }
 
+/* رسم نشان‌های جست‌وجو، دماسنج، قطره و باد */
 .icon-search::before {
   width: .56em;
   height: .56em;
@@ -634,6 +632,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
 .icon-wind::before { width: .89em; top: .1em; }
 .icon-wind::after { width: .65em; bottom: .1em; right: .15em; }
 
+/* ترکیب لایه‌های خورشید و ابر برای نماد روز و پیش‌بینی */
 .weather-icon {
   --sun: #ffdcab;
   --sun-core: #ffaddf;
@@ -668,6 +667,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
   transform: rotate(45deg);
 }
 
+/* نماد ماه برای آسمان صاف یا کمی ابری در شب */
 .weather-icon[data-icon="moon"]::before,
 .weather-icon[data-icon="partly-cloudy-night"]::before {
   inset: .13em .24em .17em .08em;
@@ -696,6 +696,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
   background: var(--cloud-shape);
 }
 
+/* بدنهٔ مشترک ابر و نشانه‌های مجزا برای بارش، مه و آذرخش */
 .weather-icon:is([data-icon="cloudy"], [data-icon="fog"], [data-icon="drizzle"], [data-icon="rain"], [data-icon="snow"], [data-icon="thunder"])::before {
   inset: .12em .03em .29em;
   background: var(--cloud-shape);
@@ -731,6 +732,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
   clip-path: polygon(53% 0, 100% 0, 64% 41%, 100% 41%, 20% 100%, 38% 58%, 0 58%);
 }
 
+/* علامت سؤال برای کد وضعیت ناشناخته */
 .weather-icon[data-icon="unknown"]::before {
   inset: .1em;
   border: .06em solid var(--lavender);
@@ -747,7 +749,7 @@ button:not(:disabled):hover { filter: brightness(1.13); }
   font-weight: 800;
 }
 
-/* منبع داده و حالت‌های نمایش در تبلت و موبایل */
+/* پیوند منبع داده در پایین صفحه */
 footer {
   display: flex;
   justify-content: space-between;
@@ -765,18 +767,20 @@ footer {
 .footer-mark { width: 6px; height: 6px; border-radius: 50%; background: var(--aqua); }
 footer a { margin-inline-start: 3px; color: var(--aqua); text-underline-offset: 3px; }
 
+/* کاهش تعداد ستون‌ها در نمایشگرهای متوسط */
 @media (width < 950px) {
   .page { width: calc(100% - 44px); }
   .search-panel { gap: 18px; }
-  .overview { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; }
+  .current { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
   .days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
+/* انتقال شاخص‌ها به پایین همان کارت در نمایشگرهای باریک */
 @media (width < 720px) {
   .search-panel { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-block: 25px 20px; }
-  .overview { grid-template-columns: minmax(0, 1fr); }
-  .current { min-height: 270px; }
-  .details { padding: 14px 14px 9px; }
+  .current { grid-template-columns: minmax(0, 1fr); }
+  .current-hero { min-height: 270px; }
+  .details { padding: 14px 14px 9px; border-inline-start: 0; border-top: 1px solid var(--line); }
   .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; }
   .metrics > div { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; padding: 6px 8px; }
   .metrics > div + div { border-top: 0; border-inline-start: 1px solid var(--line); }
@@ -785,6 +789,7 @@ footer a { margin-inline-start: 3px; color: var(--aqua); text-underline-offset: 
   .metric-icon { width: 28px; height: 28px; border-radius: 8px; }
 }
 
+/* یک ستون برای کارت‌های هفت‌روزه در موبایل */
 @media (width < 600px) {
   .page { width: calc(100% - 28px); }
   .masthead { min-height: 68px; }
@@ -794,7 +799,7 @@ footer a { margin-inline-start: 3px; color: var(--aqua); text-underline-offset: 
   .intro p { font-size: .89rem; }
   .primary { min-width: 84px; padding-inline: 11px; }
   .current-content { padding: 15px 15px 21px; }
-  .current { min-height: 245px; }
+  .current-hero { min-height: 245px; }
   .current-main { gap: 8px; }
   .sky-orbit { width: min(68%, 110px); box-shadow: 0 0 0 8px #f4caff14, 0 0 0 16px #f4caff0a; }
   .metrics > div { align-items: center; gap: 5px; }
@@ -812,10 +817,12 @@ footer a { margin-inline-start: 3px; color: var(--aqua); text-underline-offset: 
   footer { margin-top: 18px; }
 }
 
+/* حفظ فضای دکمهٔ یکا در باریک‌ترین نمایشگرها */
 @media (width < 380px) {
   .unit-group > span { display: none; }
 }
 
+/* احترام به ترجیح کاربر برای کاهش حرکت */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

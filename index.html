@@ -43,37 +43,28 @@
           <span>شهرهای اخیر</span>
           <div id="recent-list" class="chips"></div>
         </div>
-        <div id="featured" class="city-shortcuts" hidden>
-          <span>شهرهای پیشنهادی</span>
-          <div id="featured-list" class="chips"></div>
-        </div>
         <p id="message" role="status" aria-live="polite"></p>
         <ul id="results" class="results" aria-label="نتایج جست‌وجو" hidden></ul>
       </div>
     </section>
 
-    <div id="weather-loading" class="weather-placeholder" role="status" hidden>
+    <div id="weather-loading" class="weather-placeholder" aria-hidden="true" hidden>
       <span class="loading-ring" aria-hidden="true"></span>
       <p>در حال دریافت وضعیت آب‌وهوا…</p>
     </div>
 
-    <div id="empty-weather" class="weather-placeholder weather-placeholder-empty" hidden>
+    <div id="empty-weather" class="weather-placeholder weather-placeholder-empty">
       <span class="weather-icon" data-icon="partly-cloudy" aria-hidden="true"></span>
       <p>برای دیدن وضعیت آب‌وهوا یک شهر را جست‌وجو کنید.</p>
-      <button id="retry-forecast" class="primary" type="button" hidden>تلاش دوباره</button>
     </div>
 
     <div id="weather" hidden>
-      <p id="dashboard-status" class="dashboard-status" role="status" hidden></p>
       <p id="cache-note" class="dashboard-status" role="status"></p>
-      <div class="overview">
-        <article id="current" class="current" aria-labelledby="city">
+      <article id="current" class="current" aria-labelledby="city">
+        <div class="current-hero">
           <div id="hero-art" class="hero-art" aria-hidden="true"></div>
           <div class="current-content">
-            <div class="current-header">
-              <p class="eyebrow"><span aria-hidden="true"></span>هوای فعلی</p>
-              <time id="observation-time" hidden></time>
-            </div>
+            <p class="eyebrow"><span aria-hidden="true"></span>هوای فعلی</p>
             <div class="current-main">
               <div class="current-reading">
                 <h2 id="city" tabindex="-1"></h2>
@@ -86,7 +77,7 @@
               </div>
             </div>
           </div>
-        </article>
+        </div>
 
         <section class="details" aria-labelledby="details-title">
           <h2 id="details-title">جزئیات آب‌وهوا</h2>
@@ -105,7 +96,7 @@
             </div>
           </dl>
         </section>
-      </div>
+      </article>
 
       <section class="forecast" aria-labelledby="forecast-title">
         <div class="forecast-heading">
@@ -123,10 +114,7 @@
 
   <template id="day-template">
     <li class="day">
-      <div class="day-heading">
-        <h3 class="weekday"></h3>
-        <time class="day-date"></time>
-      </div>
+      <h3 class="weekday"></h3>
       <div class="day-summary">
         <span class="day-icon weather-icon" aria-hidden="true"></span>
         <p class="day-condition"></p>
