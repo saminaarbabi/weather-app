@@ -37,7 +37,7 @@ let unit = readStorage("unit") === "F" ? "F" : "C";
 const savedCities = readStorage("recent");
 let recentCities = Array.isArray(savedCities) ? savedCities.filter(isCity).slice(0, 5) : [];
 
-// دادهٔ نامعتبر یا غیرفعال بودن حافظه، کار صفحه را متوقف نمی‌کند.
+// Return stored data or null if storage is unavailable or the JSON is invalid.
 function readStorage(key) {
   try {
     return JSON.parse(localStorage.getItem(prefix + key));
@@ -46,55 +46,55 @@ function readStorage(key) {
   }
 }
 
-// اگر ذخیره‌سازی در دسترس نبود، نمایش داده همچنان ادامه دارد.
+// Save data when storage is available and keep the page usable if saving fails.
 function writeStorage(key, value) {
   try {
     localStorage.setItem(prefix + key, JSON.stringify(value));
   } catch {
-    // مرورگر ممکن است دسترسی به حافظه را مسدود کند.
+    // The browser may block access to local storage.
   }
 }
 
-// فقط شهر دارای نام و مختصات قابل استفاده را می‌پذیریم.
+// Accept entries with a city name and valid coordinates.
 function isCity(city) {
   return typeof city?.name === "string" && city.name.trim() !== "" &&
     Number.isFinite(city.latitude) && Math.abs(city.latitude) <= 90 &&
     Number.isFinite(city.longitude) && Math.abs(city.longitude) <= 180;
 }
 
-// کلید یکسان برای نام‌های فارسی و انگلیسی یک مختصات می‌سازد.
+// Use the same cache key for Persian and English names at the same coordinates.
 function cityKey(city) {
   return city.latitude + "," + city.longitude;
 }
 
-// استان و کشور را برای تشخیص شهرهای هم‌نام کنار هم نشان می‌دهد.
+// Show the province and country to distinguish cities that share a name.
 function locationLabel(city, detailed = false) {
   const region = typeof city.admin1 === "string" ? city.admin1.trim() : "";
   const country = typeof city.country === "string" ? city.country.trim() : "";
-  if (detailed) return [region || "استان نامشخص", country || "کشور نامشخص"].join("، ");
-  return [region, country].filter(Boolean).join("، ");
+  return [region || (detailed ? "استان نامشخص" : ""), country || "کشور نامشخص"]
+    .filter(Boolean).join("، ");
 }
 
-// توضیح و نماد هر کد از یک جدول مشترک خوانده می‌شود.
+// Look up the label and icon for a weather code in the shared table.
 function conditionFor(code, night = false) {
   const [, label, dayIcon, nightIcon] = weatherGroups.find(
-    // گروهی را پیدا می‌کند که کد دریافتی در آن باشد.
+    // Find the group containing the reported weather code.
     ([codes]) => codes.includes(code)
   ) ?? [[], "نامشخص", "unknown"];
   return { label, icon: night && nightIcon ? nightIcon : dayIcon };
 }
 
-// ارقام را فارسی می‌کند و دقت مقدار دریافتی را حفظ می‌کند.
+// Use Persian digits while preserving the original precision.
 function localizedNumber(value) {
   return String(value).replace(
     /[0-9]/g,
-    // هر رقم را با معادل فارسی آن جایگزین می‌کند.
+    // Replace each digit with its Persian equivalent.
     digit => "۰۱۲۳۴۵۶۷۸۹"[digit]
   )
     .replace(".", "٫").replace("-", "−");
 }
 
-// تبدیل فارنهایت فقط برای نمایش است و تا دو رقم اعشار قالب‌بندی می‌شود.
+// Convert to Fahrenheit for display and round to at most two decimal places.
 function temperature(value) {
   if (!Number.isFinite(value)) return "—";
   const formatted = unit === "F"
@@ -103,7 +103,7 @@ function temperature(value) {
   return localizedNumber(formatted) + " °" + unit;
 }
 
-// متن عدد و یکا را از جهت نوشتار فارسی جدا می‌کند.
+// Isolate numbers and units from the surrounding right-to-left text.
 function setValue(element, text) {
   const value = document.createElement("bdi");
   value.dir = "ltr";
@@ -111,7 +111,7 @@ function setValue(element, text) {
   element.replaceChildren(value);
 }
 
-// اندازهٔ عدد اصلی و یکای دما در کارت هوای فعلی جداگانه تنظیم می‌شود.
+// Keep the current temperature and its unit separate so they can be sized independently.
 function setCurrentTemperature(value) {
   const [degrees, symbol] = temperature(value).split(" ");
   setValue(ui.temperature, degrees);
@@ -122,18 +122,18 @@ function setCurrentTemperature(value) {
   ui.temperature.firstElementChild.append(unitLabel);
 }
 
-// برای اندازه‌گیری‌های غیر دمایی مقدار و یکا را کنار هم می‌گذارد.
+// Format measurements such as humidity and wind speed with their units.
 function measurement(value, suffix) {
   return Number.isFinite(value) ? localizedNumber(value) + suffix : "—";
 }
 
-// پیام‌ها در همان صفحه دیده و توسط صفحه‌خوان خوانده می‌شوند.
+// Show messages in the page and announce them to screen readers.
 function setMessage(text = "", type = "") {
   ui.message.textContent = text;
   ui.message.className = type;
 }
 
-// هنگام پر شدن داشبورد فقط کارت‌های هوا دیده می‌شوند.
+// Choose whether to show the weather, loading indicator, or empty state.
 function renderDashboardVisibility() {
   ui.weather.hidden = !displayedWeather;
   ui.weather.setAttribute("aria-busy", String(busy));
@@ -141,7 +141,7 @@ function renderDashboardVisibility() {
   ui["empty-weather"].hidden = Boolean(displayedWeather) || busy;
 }
 
-// در طول هر درخواست، جست‌وجو و انتخاب شهر موقتاً غیرفعال می‌شوند.
+// Disable searching and city selection while a request is in progress.
 function setBusy(active, label = "جست‌وجو") {
   busy = active;
   ui.submit.disabled = active;
@@ -152,7 +152,7 @@ function setBusy(active, label = "جست‌وجو") {
   renderDashboardVisibility();
 }
 
-// پارامترها را کدگذاری می‌کند و خطای شبکه یا HTTP را به فراخواننده می‌سپارد.
+// Encode query parameters and pass network or HTTP errors to the caller.
 async function requestJson(endpoint, params) {
   const url = new URL(endpoint);
   url.search = new URLSearchParams(params).toString();
@@ -161,30 +161,30 @@ async function requestJson(endpoint, params) {
   return await response.json();
 }
 
-// نبودن results همان جست‌وجوی بدون نتیجه است.
+// Treat a response without a results field as an empty search.
 async function searchCities(query) {
   const response = await requestJson(searchEndpoint, { name: query, count: 5, language: "fa" });
   return Array.isArray(response.results) ? response.results.filter(isCity) : [];
 }
 
-// بررسی می‌کند که دادهٔ تازه یا ذخیره‌شده همهٔ بخش‌های قابل نمایش را دارد.
+// Check that fresh or cached data contains the fields needed for display.
 function isForecast(data) {
   const days = data?.daily?.time;
   if (!Array.isArray(days) || days.length !== 7) return false;
   return currentFields.every(
-    // فیلدهای هوای فعلی باید در پاسخ وجود داشته باشند.
+    // Check that every current-weather field is present.
     field => Object.hasOwn(data?.current ?? {}, field)
   ) && days.every(
-    // تاریخ هر کارت باید قابل تبدیل به یک روز تقویمی باشد.
+    // Check that each forecast date uses the expected format and can be parsed.
     date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
       Number.isFinite(Date.parse(date))
   ) && dailyFields.every(
-    // هر شاخص روزانه باید یک مقدار برای هر روز داشته باشد.
+    // Check that each forecast field supplies one value per day.
     field => Array.isArray(data.daily[field]) && data.daily[field].length === days.length
   );
 }
 
-// برای مختصات شهر، هوای فعلی و هفت روز را با زمان محلی شهر می‌گیرد.
+// Fetch current conditions and a seven-day forecast in the city's local time.
 async function fetchForecast(city) {
   const data = await requestJson(forecastEndpoint, {
     latitude: city.latitude,
@@ -198,7 +198,7 @@ async function fetchForecast(city) {
   return data;
 }
 
-// دکمهٔ هر شهر مختصات همان نتیجه را مستقیماً به بخش هوا می‌دهد.
+// Create a city button that passes its coordinates directly to the forecast.
 function cityButton(city, detailed) {
   const button = document.createElement("button");
   button.type = "button";
@@ -216,12 +216,12 @@ function cityButton(city, detailed) {
     button.title = details;
     button.setAttribute("aria-label", [city.name, details].filter(Boolean).join("، "));
   }
-  // شهر انتخاب‌شده به جست‌وجوی دوباره نیاز ندارد.
+  // Use the selected city's coordinates without another search.
   button.addEventListener("click", () => { void selectCity(city, button); });
   return button;
 }
 
-// نتیجه‌های چندگانه را به صورت فهرست قابل انتخاب می‌سازد.
+// List multiple results so the user can choose a city.
 function showResults(cities) {
   ui.results.replaceChildren();
   for (const city of cities) {
@@ -232,7 +232,7 @@ function showResults(cities) {
   ui.results.hidden = cities.length === 0;
 }
 
-// پنج شهر آخر را به همان ترتیب آخرین مشاهده نمایش می‌دهد.
+// Show up to five recent cities, with the most recently viewed first.
 function renderRecent() {
   ui["recent-list"].replaceChildren();
   for (const city of recentCities) {
@@ -241,10 +241,10 @@ function renderRecent() {
   ui.recent.hidden = recentCities.length === 0;
 }
 
-// تکرار یک شهر فقط جای آن را به ابتدای تاریخچه منتقل می‌کند.
+// Move a previously viewed city to the top of the history.
 function rememberCity(city) {
   const otherCities = recentCities.filter(
-    // ورودی قبلی با همین مختصات را از فهرست حذف می‌کند.
+    // Exclude the previous entry at these coordinates.
     previous => cityKey(previous) !== cityKey(city)
   );
   recentCities = [city, ...otherCities].slice(0, 5);
@@ -252,7 +252,7 @@ function rememberCity(city) {
   renderRecent();
 }
 
-// کارت‌های روزانه را از خانه‌های هم‌شمارهٔ آرایه‌های API می‌سازد.
+// Build daily cards from matching positions in the API's forecast arrays.
 function renderDays(daily) {
   const cards = document.createDocumentFragment();
   for (const [index, date] of daily.time.entries()) {
@@ -270,7 +270,7 @@ function renderDays(daily) {
   ui.days.replaceChildren(cards);
 }
 
-// سن دادهٔ ذخیره‌شده و در صورت شکست شبکه برچسب قدیمی را نشان می‌دهد.
+// Show the age of cached data and mark it as stale when a network request fails.
 function renderDataStatus({ state, ageLabel }) {
   const cacheNote = ui["cache-note"];
   cacheNote.dataset.state = state;
@@ -280,7 +280,7 @@ function renderDataStatus({ state, ageLabel }) {
     : state === "cached" ? "از حافظهٔ موقت، دریافت‌شده " + ageLabel : "";
 }
 
-// همان دادهٔ دریافتی را با یکای انتخاب‌شده دوباره نمایش می‌دهد.
+// Render the selected city's weather using the current temperature unit.
 function renderWeather() {
   if (!displayedWeather) return;
   const { city, data } = displayedWeather;
@@ -302,7 +302,7 @@ function renderWeather() {
   renderDashboardVisibility();
 }
 
-// نسخه‌های ذخیره‌شدهٔ معتبر، حتی در صورت قدیمی بودن، قابل بازیابی هستند.
+// Retrieve a valid cache entry even when it is old enough to need a refresh.
 function readCachedForecast(key) {
   const cached = readStorage(key);
   const age = Date.now() - cached?.receivedAt;
@@ -310,7 +310,7 @@ function readCachedForecast(key) {
   return { data: cached.data, age };
 }
 
-// حافظهٔ معتبر تا نیم ساعت بدون شبکه خوانده می‌شود و هنگام خطا نقش پشتیبان دارد.
+// Use cached forecasts for 30 minutes and fall back to older data if a refresh fails.
 async function loadCityForecast(city) {
   const key = "weather:" + cityKey(city);
   const cached = readCachedForecast(key);
@@ -328,13 +328,13 @@ async function loadCityForecast(city) {
   }
 }
 
-// ثبت دادهٔ جدید و بازچینی داشبورد در یک مرحله انجام می‌شود.
+// Store the new forecast in memory and render the dashboard.
 function displayForecast(city, forecast) {
   displayedWeather = { city, ...forecast };
   renderWeather();
 }
 
-// هنگام درخواست جدید دادهٔ قابل مشاهده باقی می‌ماند تا دریافت موفق تمام شود.
+// Keep the previous weather visible until the requested forecast is ready.
 async function showCityWeather(city) {
   setBusy(true, "در حال دریافت…");
   setMessage("در حال دریافت وضعیت هوا…");
@@ -351,7 +351,7 @@ async function showCityWeather(city) {
   }
 }
 
-// پس از انتخاب، تمرکز صفحه‌کلید به عنوان شهر یا دکمهٔ همان نتیجه می‌رسد.
+// Move keyboard focus to the city heading on success or back to the button on failure.
 async function selectCity(city, button) {
   if (busy) return;
   const wasFocused = document.activeElement === button;
@@ -363,13 +363,13 @@ async function selectCity(city, button) {
   }
 }
 
-// اگر کاربر هنگام انتظار جای تمرکز را تغییر داد، آن را جابه‌جا نمی‌کنیم.
+// Check whether the search may move focus without interrupting the user.
 function canMoveSearchFocus(query) {
   return ui.query.value.trim() === query &&
     [document.body, ui.query, ui.submit].includes(document.activeElement);
 }
 
-// ارسال فرم را بدون بازخوانی صفحه انجام می‌دهد.
+// Handle form submission without reloading the page.
 async function handleSearch(event) {
   event.preventDefault();
   if (busy) return;
@@ -404,13 +404,13 @@ async function handleSearch(event) {
   }
 }
 
-// یکای جاری را روی دکمه و عمل بعدی را در برچسب آن می‌گذارد.
+// Show the current unit on the button and describe the switch in its accessible label.
 function renderUnit() {
   setValue(ui.unit, "°" + unit);
   ui.unit.setAttribute("aria-label", unit === "C" ? "نمایش دما به فارنهایت" : "نمایش دما به سلسیوس");
 }
 
-// انتخاب کاربر را ذخیره می‌کند و بدون درخواست شبکه نمایش را تازه می‌کند.
+// Save the unit preference and update the display without a network request.
 function toggleUnit() {
   unit = unit === "C" ? "F" : "C";
   writeStorage("unit", unit);
@@ -419,7 +419,7 @@ function toggleUnit() {
 }
 
 ui.search.addEventListener("submit", handleSearch);
-// با اصلاح ورودی، پیام مربوط به خالی بودن نام شهر پاک می‌شود.
+// Clear the empty-search error when the user edits the input.
 ui.query.addEventListener("input", () => {
   if (!ui.query.hasAttribute("aria-invalid")) return;
   ui.query.removeAttribute("aria-invalid");

@@ -767,12 +767,19 @@ footer {
 .footer-mark { width: 6px; height: 6px; border-radius: 50%; background: var(--aqua); }
 footer a { margin-inline-start: 3px; color: var(--aqua); text-underline-offset: 3px; }
 
-/* کاهش تعداد ستون‌ها در نمایشگرهای متوسط */
+/* کاهش حاشیه و تنظیم نسبت بخش‌های کارت هوای فعلی در نمایشگرهای متوسط */
 @media (width < 950px) {
   .page { width: calc(100% - 44px); }
   .search-panel { gap: 18px; }
   .current { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
-  .days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* حفظ هر هفت کارت در یک ردیف با قرار دادن مقادیر زیر برچسب‌ها در تبلت */
+@media (600px <= width < 950px) {
+  .days { gap: 6px; }
+  .day { padding-inline: 8px; }
+  .day-data > div { display: grid; gap: 0; }
+  .rain-row dt { gap: 3px; }
 }
 
 /* انتقال شاخص‌ها به پایین همان کارت در نمایشگرهای باریک */
